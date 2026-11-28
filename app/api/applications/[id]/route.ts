@@ -83,6 +83,12 @@ export async function PUT(
       job.paymentStatus = "UNPAID";
       await job.save();
 
+      // Automatically reject other pending applications for this job
+      await Application.updateMany(
+        { jobId: job._id, _id: { $ne: application._id }, status: { $in: ["PENDING", "SHORTLISTED"] } },
+        { $set: { status: "REJECTED", notes: "Another pilot was selected for this mission." } }
+      );
+
       // Notify the accepted pilot
       await Notification.create({
         userId: application.pilotId,

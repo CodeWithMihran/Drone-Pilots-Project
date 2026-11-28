@@ -396,7 +396,7 @@ export default function CompanyMyJobsPage() {
                         className="rounded-full px-4 h-8 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                        <span>Approve Deliverables</span>
+                        <span>Approve Work</span>
                       </Button>
 
                       <Button
@@ -412,6 +412,30 @@ export default function CompanyMyJobsPage() {
                         <span>Request Revision</span>
                       </Button>
                     </div>
+                  </div>
+                )}
+
+                {/* Work Approved / Ready for Payout Banner */}
+                {isAwaitingPayment && (
+                  <div className="p-4 rounded-2xl bg-[#fabf28]/10 border border-[#fabf28]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs animate-fade-in">
+                    <div className="space-y-0.5">
+                      <p className="font-bold text-foreground flex items-center gap-1.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                        Work Approved — Ready for Payout
+                      </p>
+                      <p className="text-muted-foreground text-[11px]">
+                        Deliverables approved. Release milestone payout of <strong className="text-foreground font-mono">{formatCurrency(agreedAmount)}</strong> to <strong className="text-foreground">{job.assignedPilotId?.name || "assigned pilot"}</strong>.
+                      </p>
+                    </div>
+
+                    <Button
+                      id={`pay-pilot-banner-btn-${job._id}`}
+                      onClick={() => setSelectedPaymentJob(job)}
+                      className="rounded-full px-5 h-9 bg-[#fabf28] hover:bg-[#e6ae22] text-zinc-950 font-bold text-xs shadow-xs gap-1.5 shrink-0 active:scale-[0.98]"
+                    >
+                      <CreditCard className="w-3.5 h-3.5" />
+                      <span>Pay Pilot ({formatCurrency(agreedAmount)})</span>
+                    </Button>
                   </div>
                 )}
 
@@ -532,7 +556,7 @@ export default function CompanyMyJobsPage() {
         job={selectedPaymentJob}
         pilot={selectedPaymentJob?.assignedPilotId}
         onSuccess={() => {
-          fetchJobs();
+          fetchCompanyJobs();
         }}
       />
     </div>

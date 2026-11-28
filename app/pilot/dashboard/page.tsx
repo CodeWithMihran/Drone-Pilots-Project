@@ -7,6 +7,7 @@ import {
   FileCheck2,
   Clock,
   CheckCircle2,
+  Play,
   IndianRupee,
   Star,
   ShieldCheck,
@@ -45,76 +46,102 @@ export default function PilotDashboardPage() {
   const [matchingJobs, setMatchingJobs] = useState<any[]>([]);
   const [activeProjects, setActiveProjects] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+
+      const [sessionRes, jobsRes, myAppsRes, paymentsRes] = await Promise.all([
+        fetch("/api/auth/session"),
+        fetch("/api/jobs"),
+        fetch("/api/applications/my"),
+        fetch("/api/payments/my"),
+      ]);
+
+      const sessionData = await sessionRes.json();
+      const jobsData = await jobsRes.json();
+      const appsData = await myAppsRes.json();
+      const paymentsData = await paymentsRes.json();
+
+      const currentUser = sessionData?.user;
+      setUser(currentUser);
+
+      const allJobs = jobsData?.jobs || [];
+      const myApps = appsData?.applications || [];
+
+      // Fetch assigned jobs specifically for this pilot
+      let assignedJobs: any[] = [];
+      const pilotId = currentUser?._id || currentUser?.id;
+      if (pilotId) {
+        const assignedRes = await fetch(`/api/jobs?pilotId=${pilotId}&status=ALL`);
+        if (assignedRes.ok) {
+          const assignedData = await assignedRes.json();
+          assignedJobs = assignedData.jobs || [];
+        }
+      }
+
+      // Active jobs (where pilot is assigned and status is PILOT_SELECTED or IN_PROGRESS)
+      const active = assignedJobs.filter(
+        (j: any) => j.status === "PILOT_SELECTED" || j.status === "IN_PROGRESS"
+      );
+
+      const completed = assignedJobs.filter(
+        (j: any) => j.status === "COMPLETED"
+      );
+
+      // Sort matching jobs by match score
+      const sortedMatching = [...allJobs]
+        .filter((j: any) => j.status === "OPEN" || j.status === "APPLICATIONS_RECEIVED")
+        .sort((a: any, b: any) => (b.matchScore || 0) - (a.matchScore || 0))
+        .slice(0, 4);
+
+      // Calculate profile completion
+      let completion = 50;
+      if (currentUser?.profile?.bio) completion += 10;
+      if (currentUser?.profile?.equipment?.length > 0) completion += 15;
+      if (currentUser?.isVerified) completion += 25;
+
+      setStats({
+        availableJobs: allJobs.filter((j: any) => j.status === "OPEN" || j.status === "APPLICATIONS_RECEIVED").length,
+        applicationsCount: myApps.length,
+        activeJobsCount: active.length,
+        completedJobsCount: completed.length,
+        totalEarnings: paymentsData?.totalEarnings || 0,
+        rating: currentUser?.profile?.rating || 5.0,
+        totalReviews: currentUser?.profile?.totalReviews || 0,
+        isVerified: currentUser?.isVerified || false,
+        profileCompletion: Math.min(100, completion),
+      });
+
+      setMatchingJobs(sortedMatching);
+      setActiveProjects(active);
+    } catch (err) {
+      console.error("Dashboard error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateProjectStatus = async (jobId: string, status: string) => {
+    try {
+      setUpdatingId(jobId);
+      const res = await fetch(`/api/jobs/${jobId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok) {
+        fetchDashboardData();
+      }
+    } catch (err) {
+      console.error("Failed to update mission status:", err);
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        setLoading(true);
-
-        const [sessionRes, jobsRes, myAppsRes, paymentsRes] = await Promise.all([
-          fetch("/api/auth/session"),
-          fetch("/api/jobs"),
-          fetch("/api/applications/my"),
-          fetch("/api/payments/my"),
-        ]);
-
-        const sessionData = await sessionRes.json();
-        const jobsData = await jobsRes.json();
-        const appsData = await myAppsRes.json();
-        const paymentsData = await paymentsRes.json();
-
-        const currentUser = sessionData?.user;
-        setUser(currentUser);
-
-        const allJobs = jobsData?.jobs || [];
-        const myApps = appsData?.applications || [];
-
-        // Active jobs (where pilot is assigned and status is PILOT_SELECTED or IN_PROGRESS)
-        const active = allJobs.filter(
-          (j: any) =>
-            (j.assignedPilotId?._id === currentUser?._id || j.assignedPilotId === currentUser?._id) &&
-            (j.status === "PILOT_SELECTED" || j.status === "IN_PROGRESS")
-        );
-
-        const completed = allJobs.filter(
-          (j: any) =>
-            (j.assignedPilotId?._id === currentUser?._id || j.assignedPilotId === currentUser?._id) &&
-            j.status === "COMPLETED"
-        );
-
-        // Sort matching jobs by match score
-        const sortedMatching = [...allJobs]
-          .filter((j: any) => j.status === "OPEN" || j.status === "APPLICATIONS_RECEIVED")
-          .sort((a: any, b: any) => (b.matchScore || 0) - (a.matchScore || 0))
-          .slice(0, 4);
-
-        // Calculate profile completion
-        let completion = 50;
-        if (currentUser?.profile?.bio) completion += 10;
-        if (currentUser?.profile?.equipment?.length > 0) completion += 15;
-        if (currentUser?.isVerified) completion += 25;
-
-        setStats({
-          availableJobs: allJobs.filter((j: any) => j.status === "OPEN" || j.status === "APPLICATIONS_RECEIVED").length,
-          applicationsCount: myApps.length,
-          activeJobsCount: active.length,
-          completedJobsCount: completed.length,
-          totalEarnings: paymentsData?.totalEarnings || 0,
-          rating: currentUser?.profile?.rating || 5.0,
-          totalReviews: currentUser?.profile?.totalReviews || 0,
-          isVerified: currentUser?.isVerified || false,
-          profileCompletion: Math.min(100, completion),
-        });
-
-        setMatchingJobs(sortedMatching);
-        setActiveProjects(active);
-      } catch (err) {
-        console.error("Dashboard error:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchDashboardData();
   }, []);
 
@@ -349,14 +376,38 @@ export default function PilotDashboardPage() {
                   </div>
                 </div>
 
-                <div className="pt-5 mt-5 border-t border-border/80 dark:border-zinc-800/80 flex items-center justify-between">
+                <div className="pt-5 mt-5 border-t border-border/80 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <span className="text-[11px] text-muted-foreground block font-mono">MISSION ESCROW</span>
-                    <span className="text-base font-extrabold text-foreground">{formatCurrency(proj.budget)}</span>
+                    <span className="text-base font-extrabold text-foreground">{formatCurrency(proj.agreedAmount || proj.budget)}</span>
                   </div>
-                  <Button asChild size="sm" className="rounded-full px-5 bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 font-semibold text-xs">
-                    <Link href={`/jobs/${proj._id}`}>Manage Shoot</Link>
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    {proj.status === "PILOT_SELECTED" && (
+                      <Button
+                        size="sm"
+                        onClick={() => handleUpdateProjectStatus(proj._id, "IN_PROGRESS")}
+                        disabled={updatingId === proj._id}
+                        className="rounded-full px-4 h-8 bg-[#fabf28] hover:bg-[#e6ae22] text-zinc-950 font-bold text-xs shadow-xs gap-1.5"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>Start Flight</span>
+                      </Button>
+                    )}
+                    {proj.status === "IN_PROGRESS" && (
+                      <Button
+                        size="sm"
+                        onClick={() => handleUpdateProjectStatus(proj._id, "COMPLETED")}
+                        disabled={updatingId === proj._id}
+                        className="rounded-full px-4 h-8 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs gap-1.5"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Mark Completed</span>
+                      </Button>
+                    )}
+                    <Button asChild size="sm" variant="secondary" className="rounded-full px-4 h-8 border border-border dark:border-zinc-800 text-xs font-semibold">
+                      <Link href={`/jobs/${proj._id}`}>Manage</Link>
+                    </Button>
+                  </div>
                 </div>
               </div>
             ))}
