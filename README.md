@@ -72,7 +72,6 @@ The platform provides dedicated role-based portals for **Pilots**, **Hiring Comp
 - **Authentication**: Supabase Auth via `@supabase/ssr` (cookie-based session handling)
 - **Authorization**: Role-based access control (RBAC) via `middleware.ts` & server-side helpers in `lib/permissions.ts`
 - **Database & ODM**: MongoDB Atlas with Mongoose 8 (includes automatic fallback to in-memory MongoDB for offline environments)
-- **Transactional Email**: Nodemailer (supporting Gmail SMTP and custom SMTP relays)
 - **Media & File Storage**: Cloudinary integration for documents, licenses, and flight imagery
 
 ---
@@ -134,7 +133,6 @@ drone_pilots_project/
 │   ├── supabase/                     # Supabase SSR client utilities (browser & server)
 │   ├── auth.ts                       # Auth configuration constants
 │   ├── cloudinary.ts                 # Media & document upload helpers
-│   ├── mailer.ts                     # Nodemailer SMTP transporter & HTML templates
 │   ├── mongodb.ts                    # MongoDB connection manager with resilient fallback
 │   ├── permissions.ts                # Server-side auth, role guards (requireRole)
 │   ├── supabase.ts                   # Supabase client singleton
@@ -243,19 +241,6 @@ SUPABASE_SECRET_KEY=your_supabase_service_role_secret_key
 
 # Application Host URL
 NEXTAUTH_URL=http://localhost:3000
-
-# ==============================================================================
-# Transactional Email / SMTP (Nodemailer)
-# ==============================================================================
-# Used for password reset emails and system alerts
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=465
-SMTP_SECURE=true
-SMTP_USER=your_email@gmail.com
-# Google App Password (16 characters generated under Google Account Security)
-SMTP_PASS=abcd efgh ijkl mnop
-SMTP_FROM_NAME="Certified Drone Pilots"
-SMTP_FROM_EMAIL=your_email@gmail.com
 
 # ==============================================================================
 # Media & Document Uploads (Cloudinary)
@@ -371,10 +356,6 @@ All API endpoints are implemented as serverless Route Handlers in `app/api`:
 ### 2. Supabase Auth returns network error / paused
 - **Cause**: Supabase projects on the free tier automatically pause after 7 days of inactivity.
 - **Fix**: Go to your [Supabase Dashboard](https://supabase.com/dashboard) and click **Restore Project** or **Resume** to reactivate the database and auth routing.
-
-### 3. Password reset email is not sending
-- **Cause**: Missing or incorrect Gmail App Password in `SMTP_PASS`.
-- **Fix**: Make sure 2-Step Verification is enabled on your Google Account, visit [Google App Passwords](https://myaccount.google.com/apppasswords), generate a 16-character App Password for "Mail", and paste it into `SMTP_PASS` in `.env.local`.
 
 ---
 
