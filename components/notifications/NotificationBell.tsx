@@ -30,8 +30,8 @@ export function NotificationBell() {
         setNotifications(data.notifications || []);
         setUnreadCount(data.unreadCount || 0);
       }
-    } catch (err) {
-      console.error("Failed to fetch notifications:", err);
+    } catch {
+      // Quietly ignore transient network disconnects
     }
   };
 

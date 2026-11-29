@@ -162,6 +162,13 @@ export default function LandingPage() {
   const [isVideoMuted, setIsVideoMuted] = useState(true);
   const videoRef = React.useRef<HTMLVideoElement>(null);
 
+  React.useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.defaultMuted = true;
+      videoRef.current.muted = true;
+    }
+  }, []);
+
   const toggleMute = () => {
     if (videoRef.current) {
       videoRef.current.muted = !isVideoMuted;
@@ -335,7 +342,6 @@ export default function LandingPage() {
                   autoPlay
                   loop
                   muted
-                  defaultMuted
                   playsInline
                   preload="auto"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
