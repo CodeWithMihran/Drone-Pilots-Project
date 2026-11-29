@@ -32,10 +32,120 @@ import { LocationMapFallback } from "@/components/shared/LocationMapFallback";
 import { StarRating } from "@/components/shared/StarRating";
 import { PaymentModal } from "@/components/payments/PaymentModal";
 
+function JobDetailSkeleton() {
+  return (
+    <div className="flex-1 bg-background py-8 sm:py-12 transition-colors duration-150">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* Navigation Breadcrumb Skeleton */}
+        <div className="flex items-center gap-2">
+          <div className="h-4 w-20 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+          <span className="text-zinc-300 dark:text-zinc-700">/</span>
+          <div className="h-4 w-48 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Main Content Column Skeleton */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Header Hero Card Skeleton */}
+            <div className="p-7 sm:p-9 rounded-3xl bg-white dark:bg-[#161b22] border border-zinc-200/90 dark:border-zinc-800 shadow-xs space-y-5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="h-6 w-28 rounded-full bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                <div className="h-6 w-24 rounded-full bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                <div className="h-6 w-20 rounded-full bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+              </div>
+
+              <div className="space-y-2">
+                <div className="h-8 sm:h-9 w-4/5 rounded-xl bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                <div className="h-8 sm:h-9 w-2/5 rounded-xl bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 pt-1 border-t border-zinc-100 dark:border-zinc-800/80">
+                <div className="h-4 w-32 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                <span className="text-zinc-300 dark:text-zinc-700">•</span>
+                <div className="h-4 w-24 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                <span className="text-zinc-300 dark:text-zinc-700">•</span>
+                <div className="h-4 w-36 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+              </div>
+            </div>
+
+            {/* Mission Description Card Skeleton */}
+            <div className="p-7 sm:p-9 rounded-3xl bg-white dark:bg-[#161b22] border border-zinc-200/90 dark:border-zinc-800 shadow-xs space-y-4">
+              <div className="h-4 w-44 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+              <div className="space-y-2 pt-1">
+                <div className="h-3.5 w-full rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                <div className="h-3.5 w-11/12 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                <div className="h-3.5 w-3/4 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+              </div>
+            </div>
+
+            {/* Requirements Card Skeleton */}
+            <div className="p-7 sm:p-9 rounded-3xl bg-white dark:bg-[#161b22] border border-zinc-200/90 dark:border-zinc-800 shadow-xs space-y-6">
+              <div className="h-4 w-52 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="h-20 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 animate-pulse" />
+                <div className="h-20 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 animate-pulse" />
+              </div>
+            </div>
+
+            {/* Map Skeleton */}
+            <div className="h-60 rounded-3xl bg-white dark:bg-[#161b22] border border-zinc-200/90 dark:border-zinc-800 animate-pulse" />
+          </div>
+
+          {/* Sidebar Column Skeleton */}
+          <div className="space-y-6">
+            {/* Compensation & Actions Card Skeleton */}
+            <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#161b22] border border-zinc-200/90 dark:border-zinc-800 shadow-xs space-y-6">
+              <div className="space-y-2">
+                <div className="h-3 w-28 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                <div className="h-9 w-36 rounded-xl bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                <div className="h-3.5 w-44 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+              </div>
+
+              <div className="space-y-3 py-4 border-y border-zinc-100 dark:border-zinc-800/80">
+                <div className="flex justify-between">
+                  <div className="h-3.5 w-16 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                  <div className="h-3.5 w-12 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                </div>
+                <div className="flex justify-between">
+                  <div className="h-3.5 w-20 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                  <div className="h-3.5 w-16 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                </div>
+                <div className="flex justify-between">
+                  <div className="h-3.5 w-28 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                  <div className="h-3.5 w-20 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                </div>
+                <div className="flex justify-between">
+                  <div className="h-3.5 w-24 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                  <div className="h-3.5 w-14 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                </div>
+              </div>
+
+              <div className="h-28 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 animate-pulse" />
+            </div>
+
+            {/* Hiring Organization Card Skeleton */}
+            <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#161b22] border border-zinc-200/90 dark:border-zinc-800 shadow-xs space-y-4">
+              <div className="h-3 w-32 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse shrink-0" />
+                <div className="space-y-1.5 flex-1">
+                  <div className="h-4 w-32 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                  <div className="h-3 w-24 rounded bg-zinc-200/60 dark:bg-zinc-800/60 animate-pulse" />
+                </div>
+              </div>
+              <div className="h-12 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800/80 animate-pulse" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function JobDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
   const id = params.id as string;
 
   const [job, setJob] = useState<any>(null);
@@ -214,13 +324,10 @@ export default function JobDetailPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="max-w-5xl mx-auto px-4 py-24 text-center space-y-4">
-        <div className="w-10 h-10 border-3 border-[#fabf28] border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p className="text-xs sm:text-sm text-muted-foreground font-mono">Loading mission specifications...</p>
-      </div>
-    );
+  const isPageLoading = loading || sessionStatus === "loading";
+
+  if (isPageLoading) {
+    return <JobDetailSkeleton />;
   }
 
   if (error || !job) {
@@ -660,7 +767,7 @@ export default function JobDetailPage() {
                   </div>
                 )}
 
-                {!session && (
+                {sessionStatus === "unauthenticated" && (
                   <Link
                     href={`/login?callbackUrl=/jobs/${job._id}`}
                     className="w-full h-12 rounded-full bg-[#fabf28] hover:bg-[#e6ae22] text-zinc-950 font-bold text-xs tracking-tight shadow-md transition-all flex items-center justify-center gap-2 active:scale-[0.98]"

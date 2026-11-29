@@ -162,6 +162,13 @@ export default function LandingPage() {
   const [isVideoMuted, setIsVideoMuted] = useState(true);
   const videoRef = React.useRef<HTMLVideoElement>(null);
 
+  React.useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.defaultMuted = true;
+      videoRef.current.muted = true;
+    }
+  }, []);
+
   const toggleMute = () => {
     if (videoRef.current) {
       videoRef.current.muted = !isVideoMuted;
@@ -335,7 +342,6 @@ export default function LandingPage() {
                   autoPlay
                   loop
                   muted
-                  defaultMuted
                   playsInline
                   preload="auto"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
@@ -347,37 +353,19 @@ export default function LandingPage() {
                 {/* Subtle Cinematic Vignette Overlay */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30 pointer-events-none" />
 
-                {/* Floating Top Badge */}
-                <div className="absolute top-4 left-4 z-10">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white text-xs font-medium shadow-md">
-                    <span className="w-2 h-2 rounded-full bg-[#fabf28] animate-pulse" />
-                    <span className="font-mono text-[10px] uppercase tracking-wider">
-                      Live UAV Operations
-                    </span>
-                  </div>
-                </div>
-
-                {/* Floating Bottom Metadata & Audio Toggle */}
-                <div className="absolute bottom-4 left-4 right-4 z-10 flex items-center justify-between gap-3">
-                  <div className="px-3.5 py-2 rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 text-white/90 text-xs">
-                    <p className="font-semibold text-[11px] text-white">4K Commercial Flight Reel</p>
-                    <p className="text-[10px] text-zinc-300 font-mono">Aerial Survey • Thermography • Production</p>
-                  </div>
-
-                  {/* Audio Mute/Unmute Toggle Button */}
-                  <button
-                    type="button"
-                    onClick={toggleMute}
-                    aria-label={isVideoMuted ? "Unmute video" : "Mute video"}
-                    className="w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-150 active:scale-95 shadow-md"
-                  >
-                    {isVideoMuted ? (
-                      <VolumeX className="w-4 h-4 text-zinc-300" />
-                    ) : (
-                      <Volume2 className="w-4 h-4 text-[#fabf28]" />
-                    )}
-                  </button>
-                </div>
+                {/* Audio Mute/Unmute Toggle Button */}
+                <button
+                  type="button"
+                  onClick={toggleMute}
+                  aria-label={isVideoMuted ? "Unmute video" : "Mute video"}
+                  className="absolute bottom-4 right-4 z-10 w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-150 active:scale-95 shadow-md"
+                >
+                  {isVideoMuted ? (
+                    <VolumeX className="w-4 h-4 text-zinc-300" />
+                  ) : (
+                    <Volume2 className="w-4 h-4 text-[#fabf28]" />
+                  )}
+                </button>
 
               </div>
             </div>

@@ -67,8 +67,11 @@ function JobsMarketplaceContent() {
   }, [searchParams]);
 
   useEffect(() => {
-    fetchJobs();
-  }, [serviceType]);
+    const timer = setTimeout(() => {
+      fetchJobs();
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search, location, serviceType, budgetMin, budgetMax, experience]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,14 +106,6 @@ function JobsMarketplaceContent() {
             Discover verified commercial drone projects across infrastructure inspection, precision agriculture, surveying, and thermal analytics.
           </p>
         </div>
-
-        <Link
-          href="/company/post-job"
-          className="self-start md:self-auto px-6 py-3 rounded-full bg-[#fabf28] hover:bg-[#e6ae22] text-zinc-950 font-bold text-xs shadow-md transition-all flex items-center gap-2 active:scale-[0.98]"
-        >
-          <Briefcase className="w-4 h-4" />
-          <span>Post a Mission</span>
-        </Link>
       </div>
 
       {/* Quick-Filter Sector Pills */}
@@ -149,15 +144,25 @@ function JobsMarketplaceContent() {
       {/* Search Bar Card */}
       <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#161b22] border border-zinc-200/90 dark:border-zinc-800 shadow-xs">
         <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div className="sm:col-span-5 relative">
+          <div className="sm:col-span-6 relative">
             <Search className="w-4 h-4 text-muted-foreground absolute left-4 top-3.5" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search mission title, keywords, or airframes..."
-              className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:border-[#fabf28] transition-colors"
+              className="w-full pl-11 pr-10 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:border-[#fabf28] transition-colors"
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-3.5 top-3 text-muted-foreground hover:text-foreground transition-colors"
+                title="Clear search"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           <div className="sm:col-span-3 relative">
@@ -167,11 +172,21 @@ function JobsMarketplaceContent() {
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="City or state..."
-              className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:border-[#fabf28] transition-colors"
+              className="w-full pl-11 pr-10 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:border-[#fabf28] transition-colors"
             />
+            {location && (
+              <button
+                type="button"
+                onClick={() => setLocation("")}
+                className="absolute right-3.5 top-3 text-muted-foreground hover:text-foreground transition-colors"
+                title="Clear location"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-3">
             <select
               value={serviceType}
               onChange={(e) => setServiceType(e.target.value)}
@@ -186,24 +201,6 @@ function JobsMarketplaceContent() {
               <option value="AERIAL_PHOTOGRAPHY">Aerial Photography</option>
               <option value="OTHER">Other Services</option>
             </select>
-          </div>
-
-          <div className="sm:col-span-2 flex gap-2">
-            <button
-              type="submit"
-              className="flex-1 py-2.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 active:scale-[0.98]"
-            >
-              <Search className="w-3.5 h-3.5" />
-              Search
-            </button>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 hover:bg-zinc-100 text-muted-foreground hover:text-foreground transition-colors"
-              title="Reset filters"
-            >
-              <X className="w-4 h-4" />
-            </button>
           </div>
         </form>
       </div>

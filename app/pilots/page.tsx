@@ -35,11 +35,13 @@ export default function PilotsDirectoryPage() {
       const params = new URLSearchParams();
       if (search) params.set("search", search);
       if (verifiedOnly) params.set("verified", "true");
+      params.set("limit", "6");
 
       const res = await fetch(`/api/pilots?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
-        setPilots(data.pilots || []);
+        // Strictly maintain maximum 6 latest pilots (FIFO)
+        setPilots((data.pilots || []).slice(0, 6));
       }
     } catch (err) {
       console.error("Failed to load pilots:", err);

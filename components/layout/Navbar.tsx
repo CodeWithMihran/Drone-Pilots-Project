@@ -46,9 +46,17 @@ export function Navbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Clear any previous lingering sign-in session when opening the public home page (/)
+  useEffect(() => {
+    if (pathname === "/" && status === "authenticated") {
+      signOut({ redirect: false });
+    }
+  }, [pathname, status]);
+
   const role = (session?.user as any)?.role;
-  const isLoading = status === "loading";
-  const isLoggedIn = status === "authenticated" && !!session?.user;
+  const isHomePage = pathname === "/";
+  const isLoading = !isHomePage && status === "loading";
+  const isLoggedIn = !isHomePage && status === "authenticated" && !!session?.user;
 
   const getDashboardLink = () => {
     if (role === "PILOT") return "/pilot/dashboard";
@@ -76,7 +84,7 @@ export function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between">
         
         {/* Brand Logo */}
-        <Logo size="sm" />
+        <Logo size="sm" href={isLoggedIn ? getDashboardLink() : "/"} />
 
         {/* Desktop Navigation Links */}
         <nav className="hidden md:flex items-center gap-1.5 lg:gap-2">

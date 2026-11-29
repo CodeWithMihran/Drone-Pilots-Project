@@ -408,8 +408,13 @@ async function autoSeedInMemory() {
 }
 
 export async function connectToDatabase() {
-  if (cached.conn) {
+  if (cached.conn && mongoose.connection.readyState === 1) {
     return cached.conn;
+  }
+
+  if (cached.conn && mongoose.connection.readyState !== 1) {
+    cached.conn = null;
+    cached.promise = null;
   }
 
   if (!cached.promise) {
@@ -426,7 +431,10 @@ export async function connectToDatabase() {
           ...opts,
           serverSelectionTimeoutMS: 15000,
           connectTimeoutMS: 15000,
-          socketTimeoutMS: 30000,
+          socketTimeoutMS: 45000,
+          maxPoolSize: 10,
+          minPoolSize: 1,
+          heartbeatFrequencyMS: 10000,
         });
         console.log("✅ Connected successfully to MongoDB Atlas database!");
         // Only auto-seed if the DB is empty (first-time setup without running npm run seed)
