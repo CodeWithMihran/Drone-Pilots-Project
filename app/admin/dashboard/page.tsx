@@ -197,6 +197,8 @@ export default function AdminDashboardPage() {
                         color: "#f4f4f5",
                         fontSize: "12px",
                       }}
+                      itemStyle={{ color: "#f4f4f5" }}
+                      labelStyle={{ color: "#f4f4f5" }}
                     />
                   </PieChart>
                 </ResponsiveContainer>

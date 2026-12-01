@@ -99,7 +99,6 @@ export async function GET() {
     const userDistribution = [
       { name: "Pilots", count: totalPilots, fill: "#06b6d4" },
       { name: "Companies", count: totalCompanies, fill: "#3b82f6" },
-      { name: "Admins", count: Math.max(1, totalUsers - totalPilots - totalCompanies), fill: "#8b5cf6" },
     ];
 
     // Monthly platform activity data
