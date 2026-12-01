@@ -169,7 +169,7 @@ export default function AdminDashboardPage() {
           </div>
           <div className="pt-2">
             <div className="h-64 flex items-center justify-center">
-              {charts.userDistribution.length > 0 ? (
+              {charts.userDistribution.some((d: any) => d.count > 0) ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -217,7 +217,7 @@ export default function AdminDashboardPage() {
           </div>
           <div className="pt-2">
             <div className="h-64 flex items-center justify-center text-zinc-600 dark:text-zinc-400">
-              {charts.jobsByService.length > 0 ? (
+              {charts.jobsByService.some((d: any) => d.count > 0) ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={charts.jobsByService}

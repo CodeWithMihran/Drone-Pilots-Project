@@ -87,7 +87,7 @@ export default function CompanyDashboardPage() {
           setStats({
             totalJobs: jobs.length,
             openJobs: open,
-            applicationsCount: jobs.reduce((sum: number, j: any) => sum + (j.applicationsCount || 0), 0) || jobs.length * 2,
+            applicationsCount: jobs.reduce((sum: number, j: any) => sum + (j.applicationsCount || 0), 0),
             activeJobsCount: active,
             completedJobsCount: completed,
             totalSpending: paymentsData?.totalSpending || 0,

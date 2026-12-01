@@ -44,6 +44,10 @@ export async function GET() {
     ]);
 
     const totalPlatformVolume = payments.reduce((sum, p) => sum + (p.amount || 0), 0);
+    const avgMissionValue =
+      allJobs.length > 0
+        ? Math.round(allJobs.reduce((sum, j) => sum + (j.agreedAmount || j.budget || 0), 0) / allJobs.length)
+        : 0;
 
     // Jobs by service type
     const serviceMap: Record<string, number> = {
@@ -101,15 +105,7 @@ export async function GET() {
       { name: "Companies", count: totalCompanies, fill: "#3b82f6" },
     ];
 
-    // Monthly platform activity data
-    const monthlyActivity = [
-      { month: "Jan", jobs: 12, applications: 38, volume: 18500 },
-      { month: "Feb", jobs: 19, applications: 54, volume: 29000 },
-      { month: "Mar", jobs: 24, applications: 72, volume: 38400 },
-      { month: "Apr", jobs: 31, applications: 95, volume: 46000 },
-      { month: "May", jobs: 38, applications: 120, volume: 59000 },
-      { month: "Jun", jobs: Math.max(45, allJobs.length), applications: Math.max(140, applicationsCount), volume: Math.max(68000, totalPlatformVolume) },
-    ];
+    const monthlyActivity: Array<{ month: string; jobs: number; applications: number; volume: number }> = [];
 
     return NextResponse.json({
       stats: {
@@ -122,6 +118,7 @@ export async function GET() {
         completedJobs,
         applicationsCount,
         totalPlatformVolume,
+        avgMissionValue,
       },
       charts: {
         userDistribution,
