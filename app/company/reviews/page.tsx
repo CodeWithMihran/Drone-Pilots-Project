@@ -7,6 +7,8 @@ import { formatDate } from "@/lib/utils";
 import { StarRating } from "@/components/shared/StarRating";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function CompanyReviewsPage() {
   const [reviews, setReviews] = useState<any[]>([]);
@@ -14,32 +16,36 @@ export default function CompanyReviewsPage() {
   const [totalReviews, setTotalReviews] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchReviews = async () => {
-      try {
-        setLoading(true);
-        const sessionRes = await fetch("/api/auth/session");
-        const sessionData = await sessionRes.json();
-        const userId = sessionData?.user?._id;
+  const fetchReviews = async (silent = false) => {
+    try {
+      if (!silent) setLoading(true);
+      const sessionRes = await fetch("/api/auth/session");
+      const sessionData = await sessionRes.json();
+      const userId = sessionData?.user?._id;
 
-        if (userId) {
-          const res = await fetch(`/api/reviews/${userId}`);
-          if (res.ok) {
-            const data = await res.json();
-            setReviews(data.reviews || []);
-            setAverageRating(data.averageRating || 5.0);
-            setTotalReviews(data.totalReviews || 0);
-          }
+      if (userId) {
+        const res = await fetch(`/api/reviews/${userId}`);
+        if (res.ok) {
+          const data = await res.json();
+          setReviews(data.reviews || []);
+          setAverageRating(data.averageRating || 5.0);
+          setTotalReviews(data.totalReviews || 0);
         }
-      } catch (err) {
-        console.error("Failed to load reviews:", err);
-      } finally {
-        setLoading(false);
       }
-    };
+    } catch (err) {
+      console.error("Failed to load reviews:", err);
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchReviews();
   }, []);
+
+  useRealtimeEvent([REALTIME_EVENTS.REVIEW_CREATED], () => {
+    fetchReviews(true);
+  });
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto py-2 animate-fade-in">

@@ -6,6 +6,8 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { requireRole } from "@/lib/permissions";
 import { Certification } from "@/models/Certification";
 import { Notification } from "@/models/Notification";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishRealtimeBatch, publishUserNotifications } from "@/lib/realtime-server";
 
 export async function PUT(
   req: NextRequest,
@@ -40,6 +42,24 @@ export async function PUT(
       type: "CERTIFICATION",
       link: "/pilot/certification",
     });
+
+    const pilotIdStr = cert.pilotId.toString();
+    await Promise.allSettled([
+      publishRealtimeBatch([
+        {
+          event: REALTIME_EVENTS.CERTIFICATION_REVIEWED,
+          payload: { certificationId: cert._id.toString(), pilotId: pilotIdStr, status: "VERIFIED" },
+        },
+        {
+          event: REALTIME_EVENTS.PILOT_PROFILE_UPDATED,
+          payload: { pilotId: pilotIdStr },
+        },
+      ]),
+      publishUserNotifications([pilotIdStr], {
+        title: "Certification Verified!",
+        type: "CERTIFICATION",
+      }),
+    ]);
 
     return NextResponse.json({
       message: "Pilot certification verified successfully!",

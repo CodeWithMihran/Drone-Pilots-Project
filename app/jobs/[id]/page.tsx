@@ -31,6 +31,8 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { LocationMapFallback } from "@/components/shared/LocationMapFallback";
 import { StarRating } from "@/components/shared/StarRating";
 import { PaymentModal } from "@/components/payments/PaymentModal";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 function JobDetailSkeleton() {
   return (
@@ -175,9 +177,9 @@ export default function JobDetailPage() {
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewSuccess, setReviewSuccess] = useState(false);
 
-  const fetchJobDetails = async () => {
+  const fetchJobDetails = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await fetch(`/api/jobs/${id}`);
       if (!res.ok) {
         throw new Error("Job not found or unavailable.");
@@ -188,15 +190,32 @@ export default function JobDetailPage() {
         setBidAmount(data.job.budget.toString());
       }
     } catch (err: any) {
-      setError(err.message || "Failed to load job details.");
+      if (!silent) setError(err.message || "Failed to load job details.");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     if (id) fetchJobDetails();
   }, [id]);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.JOB_UPDATED,
+      REALTIME_EVENTS.JOB_DELETED,
+      REALTIME_EVENTS.APPLICATION_CREATED,
+      REALTIME_EVENTS.APPLICATION_UPDATED,
+      REALTIME_EVENTS.PAYMENT_COMPLETED,
+      REALTIME_EVENTS.REVIEW_CREATED,
+    ],
+    () => {
+      if (id) fetchJobDetails(true);
+    },
+    {
+      filter: (payload) => !payload.jobId || payload.jobId === id,
+    }
+  );
 
   const handleApplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();

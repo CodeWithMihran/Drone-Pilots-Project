@@ -6,15 +6,17 @@ import { Building, Search, Briefcase, MapPin, Globe } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function AdminCompaniesDirectoryPage() {
   const [companies, setCompanies] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
-  const fetchCompanies = async () => {
+  const fetchCompanies = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const params = new URLSearchParams();
       if (search) params.set("search", search);
 
@@ -26,13 +28,26 @@ export default function AdminCompaniesDirectoryPage() {
     } catch (err) {
       console.error("Admin fetch companies error:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchCompanies();
   }, []);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.USER_REGISTERED,
+      REALTIME_EVENTS.USER_STATUS_CHANGED,
+      REALTIME_EVENTS.COMPANY_PROFILE_UPDATED,
+      REALTIME_EVENTS.JOB_CREATED,
+      REALTIME_EVENTS.JOB_DELETED,
+    ],
+    () => {
+      fetchCompanies(true);
+    }
+  );
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto py-2 animate-fade-in">

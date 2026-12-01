@@ -9,6 +9,8 @@ import { PilotProfile } from "@/models/PilotProfile";
 import { CompanyProfile } from "@/models/CompanyProfile";
 import { Notification } from "@/models/Notification";
 import { ReviewSchema } from "@/lib/validations";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishPlatformEvent, publishUserNotifications } from "@/lib/realtime-server";
 
 export async function POST(req: NextRequest) {
   try {
@@ -106,6 +108,20 @@ export async function POST(req: NextRequest) {
       type: "REVIEW",
       link: isCompany ? "/pilot/reviews" : "/company/reviews",
     });
+
+    await Promise.allSettled([
+      publishPlatformEvent(REALTIME_EVENTS.REVIEW_CREATED, {
+        reviewId: review._id.toString(),
+        jobId: job._id.toString(),
+        revieweeId: String(revieweeId),
+        reviewerId: auth.user.id,
+      }),
+      publishUserNotifications([String(revieweeId)], {
+        title: "New Review Received",
+        type: "REVIEW",
+        jobId: job._id.toString(),
+      }),
+    ]);
 
     return NextResponse.json(
       {

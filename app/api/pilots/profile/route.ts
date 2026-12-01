@@ -6,6 +6,8 @@ import { requireRole } from "@/lib/permissions";
 import { User } from "@/models/User";
 import { PilotProfile } from "@/models/PilotProfile";
 import { PilotProfileSchema } from "@/lib/validations";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishPlatformEvent } from "@/lib/realtime-server";
 
 export async function GET() {
   try {
@@ -88,6 +90,10 @@ export async function PUT(req: NextRequest) {
       },
       { new: true, upsert: true }
     );
+
+    await publishPlatformEvent(REALTIME_EVENTS.PILOT_PROFILE_UPDATED, {
+      pilotId: auth.user.id,
+    });
 
     return NextResponse.json({
       message: "Profile updated successfully!",

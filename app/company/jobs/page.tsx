@@ -27,6 +27,8 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import { PaymentModal } from "@/components/payments/PaymentModal";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function CompanyMyJobsPage() {
   const [jobs, setJobs] = useState<any[]>([]);
@@ -43,9 +45,9 @@ export default function CompanyMyJobsPage() {
   const [revisionNotes, setRevisionNotes] = useState("");
   const [submittingRevision, setSubmittingRevision] = useState(false);
 
-  const fetchCompanyJobs = async () => {
+  const fetchCompanyJobs = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const sessionRes = await fetch("/api/auth/session");
       const sessionData = await sessionRes.json();
       const companyId = sessionData?.user?._id;
@@ -68,13 +70,28 @@ export default function CompanyMyJobsPage() {
     } catch (err) {
       console.error("Failed to load company jobs:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchCompanyJobs();
   }, [statusFilter]);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.JOB_CREATED,
+      REALTIME_EVENTS.JOB_UPDATED,
+      REALTIME_EVENTS.JOB_DELETED,
+      REALTIME_EVENTS.APPLICATION_CREATED,
+      REALTIME_EVENTS.APPLICATION_UPDATED,
+      REALTIME_EVENTS.PAYMENT_COMPLETED,
+      REALTIME_EVENTS.REVIEW_CREATED,
+    ],
+    () => {
+      fetchCompanyJobs(true);
+    }
+  );
 
   const handleApproveMission = async (jobId: string) => {
     try {

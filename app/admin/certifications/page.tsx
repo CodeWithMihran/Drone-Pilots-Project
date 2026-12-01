@@ -18,6 +18,8 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function AdminCertificationsPage() {
   const [certifications, setCertifications] = useState<any[]>([]);
@@ -31,9 +33,9 @@ export default function AdminCertificationsPage() {
   const [rejectionReason, setRejectionReason] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  const fetchCertifications = async () => {
+  const fetchCertifications = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await fetch(`/api/certifications?status=${statusFilter}`);
       if (res.ok) {
         const data = await res.json();
@@ -42,13 +44,24 @@ export default function AdminCertificationsPage() {
     } catch (err) {
       console.error("Failed to load certifications:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchCertifications();
   }, [statusFilter]);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.CERTIFICATION_SUBMITTED,
+      REALTIME_EVENTS.CERTIFICATION_REVIEWED,
+      REALTIME_EVENTS.USER_REGISTERED,
+    ],
+    () => {
+      fetchCertifications(true);
+    }
+  );
 
   const handleApprove = async (certId: string) => {
     try {

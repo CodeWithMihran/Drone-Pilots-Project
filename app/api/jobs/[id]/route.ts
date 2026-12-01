@@ -14,6 +14,8 @@ import { Review } from "@/models/Review";
 import { Notification } from "@/models/Notification";
 import { Payment } from "@/models/Payment";
 import { calculateMatchScore } from "@/lib/matching";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishPlatformEvent, publishUserNotifications } from "@/lib/realtime-server";
 
 export async function GET(
   req: NextRequest,
@@ -279,6 +281,29 @@ export async function PUT(
 
     await job.save();
 
+    const notifiedUsers: string[] = [];
+    if (isAssignedPilot && !isCompanyOwner) {
+      notifiedUsers.push(job.companyId.toString());
+    } else if ((isCompanyOwner || isAdmin) && job.assignedPilotId) {
+      notifiedUsers.push(job.assignedPilotId.toString());
+    }
+
+    await Promise.allSettled([
+      publishPlatformEvent(REALTIME_EVENTS.JOB_UPDATED, {
+        jobId: job._id.toString(),
+        companyId: job.companyId.toString(),
+        assignedPilotId: job.assignedPilotId?.toString(),
+        status: job.status,
+        approvalStatus: job.approvalStatus,
+        paymentStatus: job.paymentStatus,
+      }),
+      publishUserNotifications(notifiedUsers, {
+        title: `Job Updated: ${job.title}`,
+        type: "JOB",
+        jobId: job._id.toString(),
+      }),
+    ]);
+
     return NextResponse.json({
       message: "Job updated successfully!",
       job,
@@ -318,6 +343,11 @@ export async function DELETE(
     // Set job to CANCELLED
     job.status = "CANCELLED";
     await job.save();
+
+    await publishPlatformEvent(REALTIME_EVENTS.JOB_DELETED, {
+      jobId: job._id.toString(),
+      companyId: job.companyId.toString(),
+    });
 
     return NextResponse.json({ message: "Job cancelled successfully." });
   } catch (error: any) {

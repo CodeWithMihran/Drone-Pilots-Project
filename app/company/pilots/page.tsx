@@ -17,15 +17,17 @@ import { StarRating } from "@/components/shared/StarRating";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function CompanyPilotsDirectoryPage() {
   const [pilots, setPilots] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
-  const fetchPilots = async () => {
+  const fetchPilots = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const params = new URLSearchParams();
       if (search) params.set("search", search);
       params.set("verified", "true");
@@ -38,13 +40,25 @@ export default function CompanyPilotsDirectoryPage() {
     } catch (err) {
       console.error("Failed to load pilots:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchPilots();
   }, []);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.USER_REGISTERED,
+      REALTIME_EVENTS.CERTIFICATION_REVIEWED,
+      REALTIME_EVENTS.PILOT_PROFILE_UPDATED,
+      REALTIME_EVENTS.REVIEW_CREATED,
+    ],
+    () => {
+      fetchPilots(true);
+    }
+  );
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto py-2 animate-fade-in">

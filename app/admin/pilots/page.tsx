@@ -7,15 +7,17 @@ import { StarRating } from "@/components/shared/StarRating";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function AdminPilotsDirectoryPage() {
   const [pilots, setPilots] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
-  const fetchPilots = async () => {
+  const fetchPilots = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const params = new URLSearchParams();
       if (search) params.set("search", search);
 
@@ -27,13 +29,26 @@ export default function AdminPilotsDirectoryPage() {
     } catch (err) {
       console.error("Admin fetch pilots error:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchPilots();
   }, []);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.USER_REGISTERED,
+      REALTIME_EVENTS.USER_STATUS_CHANGED,
+      REALTIME_EVENTS.PILOT_PROFILE_UPDATED,
+      REALTIME_EVENTS.CERTIFICATION_REVIEWED,
+      REALTIME_EVENTS.REVIEW_CREATED,
+    ],
+    () => {
+      fetchPilots(true);
+    }
+  );
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto py-2 animate-fade-in">

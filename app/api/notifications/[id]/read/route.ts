@@ -5,6 +5,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { requireAuthUser } from "@/lib/permissions";
 import { Notification } from "@/models/Notification";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishUserEvent } from "@/lib/realtime-server";
 
 export async function PUT(
   req: NextRequest,
@@ -29,6 +31,10 @@ export async function PUT(
     if (!notif) {
       return NextResponse.json({ error: "Notification not found" }, { status: 404 });
     }
+
+    await publishUserEvent(auth.user.id, REALTIME_EVENTS.NOTIFICATION_READ, {
+      notificationId: id,
+    });
 
     return NextResponse.json({ message: "Marked as read", notification: notif });
   } catch (error: any) {

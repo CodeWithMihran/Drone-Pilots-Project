@@ -4,16 +4,39 @@ import React, { useState, useEffect } from "react";
 import { BarChart3, TrendingUp, DollarSign, Award, ShieldCheck, Download } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { StatCard } from "@/components/shared/StatCard";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function AdminReportsPage() {
   const [data, setData] = useState<any>(null);
 
-  useEffect(() => {
+  const fetchReports = () => {
     fetch("/api/admin/dashboard")
       .then((res) => res.json())
       .then((json) => setData(json))
       .catch((e) => console.error(e));
+  };
+
+  useEffect(() => {
+    fetchReports();
   }, []);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.JOB_CREATED,
+      REALTIME_EVENTS.JOB_UPDATED,
+      REALTIME_EVENTS.JOB_DELETED,
+      REALTIME_EVENTS.APPLICATION_CREATED,
+      REALTIME_EVENTS.APPLICATION_UPDATED,
+      REALTIME_EVENTS.CERTIFICATION_SUBMITTED,
+      REALTIME_EVENTS.CERTIFICATION_REVIEWED,
+      REALTIME_EVENTS.PAYMENT_COMPLETED,
+      REALTIME_EVENTS.USER_REGISTERED,
+    ],
+    () => {
+      fetchReports();
+    }
+  );
 
   const stats = data?.stats || {
     totalPlatformVolume: 0,

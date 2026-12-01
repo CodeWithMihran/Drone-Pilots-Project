@@ -6,6 +6,8 @@ import { requireRole } from "@/lib/permissions";
 import { User } from "@/models/User";
 import { CompanyProfile } from "@/models/CompanyProfile";
 import { CompanyProfileSchema } from "@/lib/validations";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishPlatformEvent } from "@/lib/realtime-server";
 
 export async function GET() {
   try {
@@ -81,6 +83,10 @@ export async function PUT(req: NextRequest) {
       },
       { new: true, upsert: true }
     );
+
+    await publishPlatformEvent(REALTIME_EVENTS.COMPANY_PROFILE_UPDATED, {
+      companyId: auth.user.id,
+    });
 
     return NextResponse.json({
       message: "Company profile updated successfully!",

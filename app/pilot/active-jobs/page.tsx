@@ -22,6 +22,8 @@ import { formatCurrency, formatDate, formatServiceType } from "@/lib/utils";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 function PilotActiveJobsContent() {
   const searchParams = useSearchParams();
@@ -32,9 +34,9 @@ function PilotActiveJobsContent() {
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<string | null>(null);
 
-  const fetchAssignedJobs = async () => {
+  const fetchAssignedJobs = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const sessionRes = await fetch("/api/auth/session");
       const sessionData = await sessionRes.json();
       const pilotId = sessionData?.user?._id;
@@ -49,13 +51,25 @@ function PilotActiveJobsContent() {
     } catch (err) {
       console.error("Failed to fetch assigned jobs:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchAssignedJobs();
   }, []);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.JOB_UPDATED,
+      REALTIME_EVENTS.APPLICATION_UPDATED,
+      REALTIME_EVENTS.PAYMENT_COMPLETED,
+      REALTIME_EVENTS.REVIEW_CREATED,
+    ],
+    () => {
+      fetchAssignedJobs(true);
+    }
+  );
 
   const handleStatusUpdate = async (jobId: string, newStatus: string) => {
     try {

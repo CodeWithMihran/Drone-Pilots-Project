@@ -7,6 +7,8 @@ import { Certification } from "@/models/Certification";
 import { User } from "@/models/User";
 import { Notification } from "@/models/Notification";
 import { CertificationUploadSchema } from "@/lib/validations";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishPlatformEvent, publishUserNotifications } from "@/lib/realtime-server";
 
 export async function GET(req: NextRequest) {
   try {
@@ -109,6 +111,17 @@ export async function POST(req: NextRequest) {
       type: "CERTIFICATION",
       link: "/pilot/certification",
     });
+
+    await Promise.allSettled([
+      publishPlatformEvent(REALTIME_EVENTS.CERTIFICATION_SUBMITTED, {
+        certificationId: cert._id.toString(),
+        pilotId: auth.user.id,
+      }),
+      publishUserNotifications(
+        [...admins.map((a) => a._id.toString()), auth.user.id],
+        { title: "Certification Submitted", type: "CERTIFICATION" }
+      ),
+    ]);
 
     return NextResponse.json(
       {

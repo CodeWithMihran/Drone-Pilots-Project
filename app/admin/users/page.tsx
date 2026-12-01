@@ -18,6 +18,8 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<any[]>([]);
@@ -27,9 +29,9 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<string | null>(null);
 
-  const fetchUsers = async () => {
+  const fetchUsers = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const params = new URLSearchParams();
       if (roleFilter !== "ALL") params.set("role", roleFilter);
       if (statusFilter !== "ALL") params.set("status", statusFilter);
@@ -43,13 +45,25 @@ export default function AdminUsersPage() {
     } catch (err) {
       console.error("Failed to load users:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchUsers();
   }, [roleFilter, statusFilter]);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.USER_REGISTERED,
+      REALTIME_EVENTS.USER_STATUS_CHANGED,
+      REALTIME_EVENTS.PILOT_PROFILE_UPDATED,
+      REALTIME_EVENTS.COMPANY_PROFILE_UPDATED,
+    ],
+    () => {
+      fetchUsers(true);
+    }
+  );
 
   const handleToggleStatus = async (userId: string, currentStatus: string) => {
     const nextStatus = currentStatus === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
@@ -157,7 +171,7 @@ export default function AdminUsersPage() {
             />
           </div>
           <Button
-            onClick={fetchUsers}
+            onClick={() => fetchUsers()}
             className="rounded-full px-7 h-11 bg-[#fabf28] hover:bg-[#e6ae22] text-zinc-950 font-bold text-xs shadow-xs shrink-0"
           >
             Filter

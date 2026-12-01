@@ -21,6 +21,8 @@ import { formatCurrency, formatDate, formatServiceType } from "@/lib/utils";
 import { MatchScoreBadge } from "@/components/shared/MatchScoreBadge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 function JobsMarketplaceContent() {
   const searchParams = useSearchParams();
@@ -36,8 +38,8 @@ function JobsMarketplaceContent() {
   const [budgetMax, setBudgetMax] = useState(searchParams.get("budgetMax") || "");
   const [experience, setExperience] = useState(searchParams.get("experience") || "");
 
-  const fetchJobs = async () => {
-    setLoading(true);
+  const fetchJobs = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const params = new URLSearchParams();
       if (search) params.set("search", search);
@@ -55,9 +57,22 @@ function JobsMarketplaceContent() {
     } catch (err) {
       console.error("Failed to load jobs:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.JOB_CREATED,
+      REALTIME_EVENTS.JOB_UPDATED,
+      REALTIME_EVENTS.JOB_DELETED,
+      REALTIME_EVENTS.APPLICATION_CREATED,
+      REALTIME_EVENTS.APPLICATION_UPDATED,
+    ],
+    () => {
+      fetchJobs(true);
+    }
+  );
 
   useEffect(() => {
     const s = searchParams.get("service") || "";
@@ -277,7 +292,7 @@ function JobsMarketplaceContent() {
               </div>
               <button
                 type="button"
-                onClick={fetchJobs}
+                onClick={() => fetchJobs()}
                 className="w-full mt-2 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 hover:bg-zinc-100 text-xs font-bold text-foreground transition-colors"
               >
                 Apply Budget

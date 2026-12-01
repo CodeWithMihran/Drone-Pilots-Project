@@ -31,29 +31,49 @@ import {
 import { formatCurrency } from "@/lib/utils";
 import { StatCard } from "@/components/shared/StatCard";
 import { Button } from "@/components/ui/button";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function AdminDashboardPage() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchAdminStats = async () => {
-      try {
-        setLoading(true);
-        const res = await fetch("/api/admin/dashboard");
-        if (res.ok) {
-          const json = await res.json();
-          setData(json);
-        }
-      } catch (err) {
-        console.error("Admin dashboard fetch error:", err);
-      } finally {
-        setLoading(false);
+  const fetchAdminStats = async (silent = false) => {
+    try {
+      if (!silent) setLoading(true);
+      const res = await fetch("/api/admin/dashboard");
+      if (res.ok) {
+        const json = await res.json();
+        setData(json);
       }
-    };
+    } catch (err) {
+      console.error("Admin dashboard fetch error:", err);
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchAdminStats();
   }, []);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.JOB_CREATED,
+      REALTIME_EVENTS.JOB_UPDATED,
+      REALTIME_EVENTS.JOB_DELETED,
+      REALTIME_EVENTS.APPLICATION_CREATED,
+      REALTIME_EVENTS.APPLICATION_UPDATED,
+      REALTIME_EVENTS.CERTIFICATION_SUBMITTED,
+      REALTIME_EVENTS.CERTIFICATION_REVIEWED,
+      REALTIME_EVENTS.PAYMENT_COMPLETED,
+      REALTIME_EVENTS.USER_REGISTERED,
+      REALTIME_EVENTS.USER_STATUS_CHANGED,
+    ],
+    () => {
+      fetchAdminStats(true);
+    }
+  );
 
   const stats = data?.stats || {
     totalUsers: 0,

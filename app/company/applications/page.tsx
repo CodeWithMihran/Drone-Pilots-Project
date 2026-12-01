@@ -24,6 +24,8 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { StarRating } from "@/components/shared/StarRating";
 import { Button } from "@/components/ui/button";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 function CompanyApplicationsContent() {
   const searchParams = useSearchParams();
@@ -36,43 +38,43 @@ function CompanyApplicationsContent() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   // 1. Fetch company's jobs to populate the dropdown
-  useEffect(() => {
-    const fetchJobs = async () => {
-      try {
-        const sessionRes = await fetch("/api/auth/session");
-        const sessionData = await sessionRes.json();
-        const companyId = sessionData?.user?._id;
+  const fetchJobs = async () => {
+    try {
+      const sessionRes = await fetch("/api/auth/session");
+      const sessionData = await sessionRes.json();
+      const companyId = sessionData?.user?._id;
 
-        if (companyId) {
-          const res = await fetch(`/api/jobs?companyId=${companyId}&status=ALL`);
-          if (res.ok) {
-            const data = await res.json();
-            const jobs = data.jobs || [];
-            setCompanyJobs(jobs);
+      if (companyId) {
+        const res = await fetch(`/api/jobs?companyId=${companyId}&status=ALL`);
+        if (res.ok) {
+          const data = await res.json();
+          const jobs = data.jobs || [];
+          setCompanyJobs(jobs);
 
-            // Default to the first job if none specified in URL
-            if (!initialJobId && jobs.length > 0) {
-              setSelectedJobId(jobs[0]._id);
-            }
+          // Default to the first job if none specified in URL
+          if (!initialJobId && !selectedJobId && jobs.length > 0) {
+            setSelectedJobId(jobs[0]._id);
           }
         }
-      } catch (err) {
-        console.error("Fetch company jobs error:", err);
       }
-    };
+    } catch (err) {
+      console.error("Fetch company jobs error:", err);
+    }
+  };
 
+  useEffect(() => {
     fetchJobs();
   }, []);
 
   // 2. Fetch applications for the selected job
-  const fetchApplications = async () => {
+  const fetchApplications = async (silent = false) => {
     if (!selectedJobId) {
-      setLoading(false);
+      if (!silent) setLoading(false);
       return;
     }
 
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await fetch(`/api/jobs/${selectedJobId}/applications`);
       if (res.ok) {
         const data = await res.json();
@@ -81,13 +83,27 @@ function CompanyApplicationsContent() {
     } catch (err) {
       console.error("Fetch applications error:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchApplications();
   }, [selectedJobId]);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.APPLICATION_CREATED,
+      REALTIME_EVENTS.APPLICATION_UPDATED,
+      REALTIME_EVENTS.JOB_CREATED,
+      REALTIME_EVENTS.JOB_UPDATED,
+      REALTIME_EVENTS.CERTIFICATION_REVIEWED,
+    ],
+    () => {
+      fetchJobs();
+      fetchApplications(true);
+    }
+  );
 
   const handleUpdateStatus = async (appId: string, status: string) => {
     try {

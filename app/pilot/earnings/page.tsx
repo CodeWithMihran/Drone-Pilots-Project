@@ -14,6 +14,8 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { StatCard } from "@/components/shared/StatCard";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function PilotEarningsPage() {
   const [payments, setPayments] = useState<any[]>([]);
@@ -21,26 +23,33 @@ export default function PilotEarningsPage() {
   const [pendingEarnings, setPendingEarnings] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchPayments = async () => {
-      try {
-        setLoading(true);
-        const res = await fetch("/api/payments/my");
-        if (res.ok) {
-          const data = await res.json();
-          setPayments(data.payments || []);
-          setTotalEarnings(data.totalEarnings || 0);
-          setPendingEarnings(data.pendingEarnings || 0);
-        }
-      } catch (err) {
-        console.error("Failed to load earnings:", err);
-      } finally {
-        setLoading(false);
+  const fetchPayments = async (silent = false) => {
+    try {
+      if (!silent) setLoading(true);
+      const res = await fetch("/api/payments/my");
+      if (res.ok) {
+        const data = await res.json();
+        setPayments(data.payments || []);
+        setTotalEarnings(data.totalEarnings || 0);
+        setPendingEarnings(data.pendingEarnings || 0);
       }
-    };
+    } catch (err) {
+      console.error("Failed to load earnings:", err);
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchPayments();
   }, []);
+
+  useRealtimeEvent(
+    [REALTIME_EVENTS.PAYMENT_COMPLETED, REALTIME_EVENTS.JOB_UPDATED],
+    () => {
+      fetchPayments(true);
+    }
+  );
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto py-2 animate-fade-in">

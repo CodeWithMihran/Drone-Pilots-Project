@@ -30,6 +30,8 @@ import { formatCurrency, formatDate, formatServiceType } from "@/lib/utils";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function CompanyDashboardPage() {
   const [stats, setStats] = useState({
@@ -45,65 +47,80 @@ export default function CompanyDashboardPage() {
   const [statusChartData, setStatusChartData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchCompanyData = async () => {
-      try {
-        setLoading(true);
+  const fetchCompanyData = async (silent = false) => {
+    try {
+      if (!silent) setLoading(true);
 
-        const [sessionRes, paymentsRes] = await Promise.all([
-          fetch("/api/auth/session"),
-          fetch("/api/payments/my"),
-        ]);
+      const [sessionRes, paymentsRes] = await Promise.all([
+        fetch("/api/auth/session"),
+        fetch("/api/payments/my"),
+      ]);
 
-        const sessionData = await sessionRes.json();
-        const paymentsData = await paymentsRes.json();
-        const companyId = sessionData?.user?._id;
+      const sessionData = await sessionRes.json();
+      const paymentsData = await paymentsRes.json();
+      const companyId = sessionData?.user?._id;
 
-        if (companyId) {
-          const jobsRes = await fetch(`/api/jobs?companyId=${companyId}&status=ALL`);
-          const jobsData = await jobsRes.json();
-          const jobs = jobsData.jobs || [];
+      if (companyId) {
+        const jobsRes = await fetch(`/api/jobs?companyId=${companyId}&status=ALL`);
+        const jobsData = await jobsRes.json();
+        const jobs = jobsData.jobs || [];
 
-          setMyJobs(jobs);
+        setMyJobs(jobs);
 
-          const open = jobs.filter((j: any) => j.status === "OPEN" || j.status === "APPLICATIONS_RECEIVED").length;
-          const active = jobs.filter((j: any) => j.status === "PILOT_SELECTED" || j.status === "IN_PROGRESS").length;
-          const completed = jobs.filter((j: any) => j.status === "COMPLETED").length;
+        const open = jobs.filter((j: any) => j.status === "OPEN" || j.status === "APPLICATIONS_RECEIVED").length;
+        const active = jobs.filter((j: any) => j.status === "PILOT_SELECTED" || j.status === "IN_PROGRESS").length;
+        const completed = jobs.filter((j: any) => j.status === "COMPLETED").length;
 
-          const statusCounts: Record<string, number> = {
-            Open: open,
-            "In Progress": active,
-            Completed: completed,
-            Cancelled: jobs.filter((j: any) => j.status === "CANCELLED").length,
-          };
+        const statusCounts: Record<string, number> = {
+          Open: open,
+          "In Progress": active,
+          Completed: completed,
+          Cancelled: jobs.filter((j: any) => j.status === "CANCELLED").length,
+        };
 
-          const COLORS = ["#fabf28", "#10b981", "#3b82f6", "#71717a"];
-          const pieData = Object.entries(statusCounts).map(([name, value], i) => ({
-            name,
-            value: Math.max(0, value),
-            fill: COLORS[i % COLORS.length],
-          }));
+        const COLORS = ["#fabf28", "#10b981", "#3b82f6", "#71717a"];
+        const pieData = Object.entries(statusCounts).map(([name, value], i) => ({
+          name,
+          value: Math.max(0, value),
+          fill: COLORS[i % COLORS.length],
+        }));
 
-          setStats({
-            totalJobs: jobs.length,
-            openJobs: open,
-            applicationsCount: jobs.reduce((sum: number, j: any) => sum + (j.applicationsCount || 0), 0),
-            activeJobsCount: active,
-            completedJobsCount: completed,
-            totalSpending: paymentsData?.totalSpending || 0,
-          });
+        setStats({
+          totalJobs: jobs.length,
+          openJobs: open,
+          applicationsCount: jobs.reduce((sum: number, j: any) => sum + (j.applicationsCount || 0), 0),
+          activeJobsCount: active,
+          completedJobsCount: completed,
+          totalSpending: paymentsData?.totalSpending || 0,
+        });
 
-          setStatusChartData(pieData);
-        }
-      } catch (err) {
-        console.error("Company dashboard fetch error:", err);
-      } finally {
-        setLoading(false);
+        setStatusChartData(pieData);
       }
-    };
+    } catch (err) {
+      console.error("Company dashboard fetch error:", err);
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchCompanyData();
   }, []);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.JOB_CREATED,
+      REALTIME_EVENTS.JOB_UPDATED,
+      REALTIME_EVENTS.JOB_DELETED,
+      REALTIME_EVENTS.APPLICATION_CREATED,
+      REALTIME_EVENTS.APPLICATION_UPDATED,
+      REALTIME_EVENTS.PAYMENT_COMPLETED,
+      REALTIME_EVENTS.REVIEW_CREATED,
+    ],
+    () => {
+      fetchCompanyData(true);
+    }
+  );
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto py-2 animate-fade-in">

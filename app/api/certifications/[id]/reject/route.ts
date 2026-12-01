@@ -6,6 +6,8 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { requireRole } from "@/lib/permissions";
 import { Certification } from "@/models/Certification";
 import { Notification } from "@/models/Notification";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishPlatformEvent, publishUserNotifications } from "@/lib/realtime-server";
 
 export async function PUT(
   req: NextRequest,
@@ -43,6 +45,19 @@ export async function PUT(
       type: "CERTIFICATION",
       link: "/pilot/certification",
     });
+
+    const pilotIdStr = cert.pilotId.toString();
+    await Promise.allSettled([
+      publishPlatformEvent(REALTIME_EVENTS.CERTIFICATION_REVIEWED, {
+        certificationId: cert._id.toString(),
+        pilotId: pilotIdStr,
+        status: "REJECTED",
+      }),
+      publishUserNotifications([pilotIdStr], {
+        title: "Certification Verification Unsuccessful",
+        type: "CERTIFICATION",
+      }),
+    ]);
 
     return NextResponse.json({
       message: "Certification marked as rejected.",

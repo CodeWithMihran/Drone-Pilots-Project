@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, Clock, ShieldCheck, Briefcase, IndianRupee, Star, AlertCircle } from "lucide-react";
 import { formatDate } from "@/lib/utils";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 interface NotificationItem {
   _id: string;
@@ -37,9 +39,16 @@ export function NotificationBell() {
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
+    const interval = setInterval(fetchNotifications, 60000);
     return () => clearInterval(interval);
   }, []);
+
+  useRealtimeEvent(
+    [REALTIME_EVENTS.NOTIFICATION_NEW, REALTIME_EVENTS.NOTIFICATION_READ],
+    () => {
+      fetchNotifications();
+    }
+  );
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {

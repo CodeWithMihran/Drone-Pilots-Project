@@ -18,14 +18,16 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { MatchScoreBadge } from "@/components/shared/MatchScoreBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function PilotApplicationsPage() {
   const [applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchApplications = async () => {
+  const fetchApplications = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await fetch("/api/applications/my");
       if (res.ok) {
         const data = await res.json();
@@ -34,13 +36,25 @@ export default function PilotApplicationsPage() {
     } catch (err) {
       console.error("Failed to load applications:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchApplications();
   }, []);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.APPLICATION_CREATED,
+      REALTIME_EVENTS.APPLICATION_UPDATED,
+      REALTIME_EVENTS.JOB_UPDATED,
+      REALTIME_EVENTS.JOB_DELETED,
+    ],
+    () => {
+      fetchApplications(true);
+    }
+  );
 
   const handleWithdraw = async (appId: string) => {
     if (!confirm("Are you sure you want to withdraw this application?")) return;

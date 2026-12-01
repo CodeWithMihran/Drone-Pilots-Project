@@ -26,6 +26,8 @@ import { LocationMapFallback } from "@/components/shared/LocationMapFallback";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function PilotProfileDetailPage() {
   const params = useParams();
@@ -34,24 +36,44 @@ export default function PilotProfileDetailPage() {
   const [pilot, setPilot] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchPilot = async (silent = false) => {
     if (!id) return;
-    const fetchPilot = async () => {
-      try {
-        setLoading(true);
-        const res = await fetch(`/api/pilots/${id}`);
-        if (res.ok) {
-          const data = await res.json();
-          setPilot(data.pilot);
-        }
-      } catch (err) {
-        console.error("Failed to load pilot:", err);
-      } finally {
-        setLoading(false);
+    try {
+      if (!silent) setLoading(true);
+      const res = await fetch(`/api/pilots/${id}`);
+      if (res.ok) {
+        const data = await res.json();
+        setPilot(data.pilot);
       }
-    };
+    } catch (err) {
+      console.error("Failed to load pilot:", err);
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     if (id) fetchPilot();
   }, [id]);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.CERTIFICATION_REVIEWED,
+      REALTIME_EVENTS.PILOT_PROFILE_UPDATED,
+      REALTIME_EVENTS.REVIEW_CREATED,
+      REALTIME_EVENTS.JOB_UPDATED,
+    ],
+    () => {
+      if (id) fetchPilot(true);
+    },
+    {
+      filter: (payload) =>
+        (!payload.pilotId && !payload.revieweeId && !payload.assignedPilotId) ||
+        payload.pilotId === id ||
+        payload.revieweeId === id ||
+        payload.assignedPilotId === id,
+    }
+  );
 
   if (loading) {
     return (

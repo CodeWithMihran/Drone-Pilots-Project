@@ -22,6 +22,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function PilotsDirectoryPage() {
   const [pilots, setPilots] = useState<any[]>([]);
@@ -29,8 +31,8 @@ export default function PilotsDirectoryPage() {
   const [search, setSearch] = useState("");
   const [verifiedOnly, setVerifiedOnly] = useState(true);
 
-  const fetchPilots = async () => {
-    setLoading(true);
+  const fetchPilots = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const params = new URLSearchParams();
       if (search) params.set("search", search);
@@ -46,13 +48,26 @@ export default function PilotsDirectoryPage() {
     } catch (err) {
       console.error("Failed to load pilots:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchPilots();
   }, [verifiedOnly]);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.USER_REGISTERED,
+      REALTIME_EVENTS.USER_STATUS_CHANGED,
+      REALTIME_EVENTS.CERTIFICATION_REVIEWED,
+      REALTIME_EVENTS.PILOT_PROFILE_UPDATED,
+      REALTIME_EVENTS.REVIEW_CREATED,
+    ],
+    () => {
+      fetchPilots(true);
+    }
+  );
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();

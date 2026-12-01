@@ -4,6 +4,8 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { requireAuthUser } from "@/lib/permissions";
 import { Notification } from "@/models/Notification";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishUserEvent } from "@/lib/realtime-server";
 
 export async function PUT() {
   try {
@@ -16,6 +18,8 @@ export async function PUT() {
       { userId: auth.user.id, read: false },
       { read: true }
     );
+
+    await publishUserEvent(auth.user.id, REALTIME_EVENTS.NOTIFICATION_READ, {});
 
     return NextResponse.json({ message: "All notifications marked as read." });
   } catch (error: any) {

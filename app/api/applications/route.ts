@@ -11,6 +11,8 @@ import { Application } from "@/models/Application";
 import { Notification } from "@/models/Notification";
 import { ApplicationSchema } from "@/lib/validations";
 import { calculateMatchScore } from "@/lib/matching";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishPlatformEvent, publishUserNotifications } from "@/lib/realtime-server";
 
 export async function POST(req: NextRequest) {
   try {
@@ -136,6 +138,20 @@ export async function POST(req: NextRequest) {
       type: "APPLICATION",
       link: `/company/applications?jobId=${job._id}`,
     });
+
+    await Promise.allSettled([
+      publishPlatformEvent(REALTIME_EVENTS.APPLICATION_CREATED, {
+        applicationId: application._id.toString(),
+        jobId: job._id.toString(),
+        companyId: job.companyId.toString(),
+        pilotId: auth.user.id,
+      }),
+      publishUserNotifications([job.companyId.toString()], {
+        title: "New Job Proposal Received",
+        type: "APPLICATION",
+        jobId: job._id.toString(),
+      }),
+    ]);
 
     return NextResponse.json(
       {

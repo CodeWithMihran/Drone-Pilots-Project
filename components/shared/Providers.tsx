@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import { SessionProvider } from "next-auth/react";
 import { ThemeProvider } from "next-themes";
+import { RealtimeProvider } from "@/components/realtime/RealtimeProvider";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   // Suppress third-party browser extension message channel disconnect errors
@@ -23,14 +24,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <SessionProvider>
-      <ThemeProvider
-        attribute="class"
-        defaultTheme="dark"
-        enableSystem={true}
-        disableTransitionOnChange={false}
-      >
-        {children}
-      </ThemeProvider>
+      <RealtimeProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          enableSystem={true}
+          disableTransitionOnChange={false}
+        >
+          {children}
+        </ThemeProvider>
+      </RealtimeProvider>
     </SessionProvider>
   );
 }

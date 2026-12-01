@@ -18,6 +18,8 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function PilotJobsFinderPage() {
   const [jobs, setJobs] = useState<any[]>([]);
@@ -25,8 +27,8 @@ export default function PilotJobsFinderPage() {
   const [search, setSearch] = useState("");
   const [service, setService] = useState("");
 
-  const fetchJobs = async () => {
-    setLoading(true);
+  const fetchJobs = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const params = new URLSearchParams();
       if (search) params.set("search", search);
@@ -40,13 +42,26 @@ export default function PilotJobsFinderPage() {
     } catch (err) {
       console.error("Failed to load jobs:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchJobs();
   }, [service]);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.JOB_CREATED,
+      REALTIME_EVENTS.JOB_UPDATED,
+      REALTIME_EVENTS.JOB_DELETED,
+      REALTIME_EVENTS.APPLICATION_CREATED,
+      REALTIME_EVENTS.APPLICATION_UPDATED,
+    ],
+    () => {
+      fetchJobs(true);
+    }
+  );
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto py-2 animate-fade-in">
@@ -104,7 +119,7 @@ export default function PilotJobsFinderPage() {
           </select>
 
           <Button
-            onClick={fetchJobs}
+            onClick={() => fetchJobs()}
             className="rounded-full px-7 h-11 bg-[#fabf28] hover:bg-[#e6ae22] text-zinc-950 font-bold text-xs shadow-xs shrink-0"
           >
             Search

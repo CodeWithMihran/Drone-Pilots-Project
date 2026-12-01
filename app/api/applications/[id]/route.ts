@@ -8,6 +8,8 @@ import { Application } from "@/models/Application";
 import { Job } from "@/models/Job";
 import { Notification } from "@/models/Notification";
 import { ApplicationStatusSchema } from "@/lib/validations";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishRealtimeBatch, publishUserNotifications } from "@/lib/realtime-server";
 
 export async function PUT(
   req: NextRequest,
@@ -114,6 +116,44 @@ export async function PUT(
         link: `/pilot/applications`,
       });
     }
+
+    const appEvents: any[] = [
+      {
+        event: REALTIME_EVENTS.APPLICATION_UPDATED,
+        payload: {
+          applicationId: application._id.toString(),
+          jobId: job._id.toString(),
+          companyId: job.companyId.toString(),
+          pilotId: application.pilotId.toString(),
+          status: application.status,
+        },
+      },
+    ];
+    if (status === "ACCEPTED") {
+      appEvents.push({
+        event: REALTIME_EVENTS.JOB_UPDATED,
+        payload: {
+          jobId: job._id.toString(),
+          companyId: job.companyId.toString(),
+          assignedPilotId: application.pilotId.toString(),
+          status: job.status,
+        },
+      });
+    }
+    const notifyTargets =
+      status === "ACCEPTED" || status === "SHORTLISTED" || status === "REJECTED"
+        ? [application.pilotId.toString()]
+        : status === "WITHDRAWN"
+        ? [job.companyId.toString()]
+        : [];
+    await Promise.allSettled([
+      publishRealtimeBatch(appEvents),
+      publishUserNotifications(notifyTargets, {
+        title: "Application Status Updated",
+        type: "APPLICATION",
+        jobId: job._id.toString(),
+      }),
+    ]);
 
     return NextResponse.json({
       message: `Application marked as ${status.toLowerCase()}.`,

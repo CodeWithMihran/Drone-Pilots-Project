@@ -28,6 +28,8 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function PilotDashboardPage() {
   const [user, setUser] = useState<any>(null);
@@ -48,9 +50,9 @@ export default function PilotDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
 
       const [sessionRes, jobsRes, myAppsRes, paymentsRes] = await Promise.all([
         fetch("/api/auth/session"),
@@ -119,7 +121,7 @@ export default function PilotDashboardPage() {
     } catch (err) {
       console.error("Dashboard error:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -144,6 +146,23 @@ export default function PilotDashboardPage() {
   useEffect(() => {
     fetchDashboardData();
   }, []);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.JOB_CREATED,
+      REALTIME_EVENTS.JOB_UPDATED,
+      REALTIME_EVENTS.JOB_DELETED,
+      REALTIME_EVENTS.APPLICATION_CREATED,
+      REALTIME_EVENTS.APPLICATION_UPDATED,
+      REALTIME_EVENTS.CERTIFICATION_REVIEWED,
+      REALTIME_EVENTS.PAYMENT_COMPLETED,
+      REALTIME_EVENTS.REVIEW_CREATED,
+      REALTIME_EVENTS.PILOT_PROFILE_UPDATED,
+    ],
+    () => {
+      fetchDashboardData(true);
+    }
+  );
 
   const pilotName = user?.name || "Pilot";
 

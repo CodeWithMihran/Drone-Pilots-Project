@@ -7,6 +7,8 @@ import { Job } from "@/models/Job";
 import { Payment } from "@/models/Payment";
 import { Notification } from "@/models/Notification";
 import { verifyRazorpaySignature } from "@/lib/razorpay";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishRealtimeBatch, publishUserNotifications } from "@/lib/realtime-server";
 
 export async function POST(req: NextRequest) {
   try {
@@ -130,6 +132,36 @@ export async function POST(req: NextRequest) {
       type: "PAYMENT",
       link: `/jobs/${job._id}`,
     });
+
+    const pilotIdStr = job.assignedPilotId.toString();
+    await Promise.allSettled([
+      publishRealtimeBatch([
+        {
+          event: REALTIME_EVENTS.PAYMENT_COMPLETED,
+          payload: {
+            paymentId: payment._id.toString(),
+            jobId: job._id.toString(),
+            companyId: auth.user.id,
+            pilotId: pilotIdStr,
+            amount: finalAmount,
+          },
+        },
+        {
+          event: REALTIME_EVENTS.JOB_UPDATED,
+          payload: {
+            jobId: job._id.toString(),
+            companyId: auth.user.id,
+            assignedPilotId: pilotIdStr,
+            paymentStatus: "PAID",
+          },
+        },
+      ]),
+      publishUserNotifications([pilotIdStr, auth.user.id], {
+        title: "Payment Completed",
+        type: "PAYMENT",
+        jobId: job._id.toString(),
+      }),
+    ]);
 
     return NextResponse.json(
       {

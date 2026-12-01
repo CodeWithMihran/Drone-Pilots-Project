@@ -9,6 +9,8 @@ import { CompanyProfile } from "@/models/CompanyProfile";
 import { Certification } from "@/models/Certification";
 import { Notification } from "@/models/Notification";
 import { RegisterSchema } from "@/lib/validations";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishRealtimeBatch, publishUserNotifications } from "@/lib/realtime-server";
 
 export async function POST(req: NextRequest) {
   try {
@@ -145,6 +147,25 @@ export async function POST(req: NextRequest) {
         link: "/company/post-job",
       });
     }
+
+    const realtimeEvents: any[] = [
+      {
+        event: REALTIME_EVENTS.USER_REGISTERED,
+        payload: { userId: newUser._id.toString(), role: newUser.role },
+      },
+    ];
+    if (role === "PILOT") {
+      realtimeEvents.push({
+        event: REALTIME_EVENTS.CERTIFICATION_SUBMITTED,
+        payload: { pilotId: newUser._id.toString() },
+      });
+      const admins = await User.find({ role: "ADMIN", status: "ACTIVE" }).select("_id").lean();
+      await publishUserNotifications(
+        admins.map((a) => a._id.toString()),
+        { title: "New Pilot Certification Pending Verification", type: "CERTIFICATION" }
+      );
+    }
+    await publishRealtimeBatch(realtimeEvents);
 
     return NextResponse.json(
       {

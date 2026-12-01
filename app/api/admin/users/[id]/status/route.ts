@@ -6,6 +6,8 @@ import { requireRole } from "@/lib/permissions";
 import { User } from "@/models/User";
 import { Notification } from "@/models/Notification";
 import { AdminUserStatusSchema } from "@/lib/validations";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishPlatformEvent, publishUserNotifications } from "@/lib/realtime-server";
 
 export async function PUT(
   req: NextRequest,
@@ -55,6 +57,19 @@ export async function PUT(
       type: "SYSTEM",
       link: targetUser.role === "PILOT" ? "/pilot/settings" : "/company/settings",
     });
+
+    const targetUserId = targetUser._id.toString();
+    await Promise.allSettled([
+      publishPlatformEvent(REALTIME_EVENTS.USER_STATUS_CHANGED, {
+        userId: targetUserId,
+        role: targetUser.role,
+        status: targetUser.status,
+      }),
+      publishUserNotifications([targetUserId], {
+        title: status === "ACTIVE" ? "Account Re-activated" : "Account Suspended",
+        type: "SYSTEM",
+      }),
+    ]);
 
     return NextResponse.json({
       message: `User status changed to ${status}.`,

@@ -10,6 +10,8 @@ import { Certification } from "@/models/Certification";
 import { Notification } from "@/models/Notification";
 import { JobSchema } from "@/lib/validations";
 import { calculateMatchScore } from "@/lib/matching";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { publishPlatformEvent, publishUserNotifications } from "@/lib/realtime-server";
 
 export async function GET(req: NextRequest) {
   try {
@@ -219,6 +221,18 @@ export async function POST(req: NextRequest) {
         link: `/jobs/${newJob._id}`,
       });
     }
+
+    await Promise.allSettled([
+      publishPlatformEvent(REALTIME_EVENTS.JOB_CREATED, {
+        jobId: newJob._id.toString(),
+        companyId: auth.user.id,
+        serviceType,
+      }),
+      publishUserNotifications(
+        matchingPilots.map((p) => p._id.toString()),
+        { title: "New Job Matching Your Field", type: "JOB", jobId: newJob._id.toString() }
+      ),
+    ]);
 
     return NextResponse.json(
       { message: "Job created and published successfully!", job: newJob },

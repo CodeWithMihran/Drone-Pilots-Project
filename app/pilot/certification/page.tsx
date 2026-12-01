@@ -19,6 +19,8 @@ import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { REALTIME_EVENTS } from "@/lib/realtime-events";
+import { useRealtimeEvent } from "@/components/realtime/RealtimeProvider";
 
 export default function PilotCertificationPage() {
   const [certifications, setCertifications] = useState<any[]>([]);
@@ -35,9 +37,9 @@ export default function PilotCertificationPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const fetchCertifications = async () => {
+  const fetchCertifications = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await fetch("/api/certifications");
       if (res.ok) {
         const data = await res.json();
@@ -46,13 +48,23 @@ export default function PilotCertificationPage() {
     } catch (err) {
       console.error("Failed to fetch certifications:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchCertifications();
   }, []);
+
+  useRealtimeEvent(
+    [
+      REALTIME_EVENTS.CERTIFICATION_SUBMITTED,
+      REALTIME_EVENTS.CERTIFICATION_REVIEWED,
+    ],
+    () => {
+      fetchCertifications(true);
+    }
+  );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
