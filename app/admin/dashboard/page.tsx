@@ -174,7 +174,7 @@ export default function AdminDashboardPage() {
                   <PieChart>
                     <Pie
                       data={charts.userDistribution}
-                      dataKey="value"
+                      dataKey="count"
                       nameKey="name"
                       cx="50%"
                       cy="50%"
