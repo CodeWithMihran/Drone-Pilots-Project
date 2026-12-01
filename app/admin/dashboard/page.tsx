@@ -10,7 +10,7 @@ import {
   FileCheck2,
   Clock,
   CheckCircle2,
-  DollarSign,
+  IndianRupee,
   AlertTriangle,
   ArrowRight,
   TrendingUp,
@@ -131,7 +131,7 @@ export default function AdminDashboardPage() {
           title="Contract Volume"
           value={formatCurrency(stats.totalPlatformVolume || 0)}
           subtitle="Total awarded escrow"
-          icon={DollarSign}
+          icon={IndianRupee}
           variant="default"
         />
       </div>
