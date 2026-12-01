@@ -216,12 +216,28 @@ export default function AdminDashboardPage() {
             <p className="text-xs text-muted-foreground mt-0.5">Distribution across commercial aerial sectors.</p>
           </div>
           <div className="pt-2">
-            <div className="h-64 flex items-center justify-center">
+            <div className="h-64 flex items-center justify-center text-zinc-600 dark:text-zinc-400">
               {charts.jobsByService.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={charts.jobsByService}>
-                    <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#71717a" }} interval={0} />
-                    <YAxis tick={{ fontSize: 10, fill: "#71717a" }} />
+                  <BarChart
+                    data={charts.jobsByService}
+                    margin={{ top: 10, right: 16, left: 24, bottom: 4 }}
+                  >
+                    <XAxis
+                      dataKey="name"
+                      interval={0}
+                      angle={-30}
+                      textAnchor="end"
+                      height={88}
+                      tickSize={4}
+                      tickMargin={4}
+                      tick={{ fontSize: 10, fill: "currentColor" }}
+                      stroke="#71717a"
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10, fill: "currentColor" }}
+                      stroke="#71717a"
+                    />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: "#121214",
