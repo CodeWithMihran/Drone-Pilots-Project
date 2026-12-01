@@ -389,6 +389,8 @@ export default function CompanyDashboardPage() {
                       fontSize: "12px",
                       boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
                     }}
+                    itemStyle={{ color: "#f4f4f5" }}
+                    labelStyle={{ color: "#f4f4f5" }}
                   />
                 </PieChart>
               </ResponsiveContainer>
